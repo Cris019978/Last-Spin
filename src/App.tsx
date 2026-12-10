@@ -273,6 +273,11 @@ export default function App() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const logoImg = new Image();
+    let logoReady = false;
+    logoImg.onload = () => { logoReady = true; };
+    logoImg.src = './assets/aistudio/IMG_01fede39-9118-488e-9159-b942484a501f_0fa6d6e1.jpg';
+
     const g = {
       screen: 'CONTRACT' as ScreenState,
       ending: 'REDEMPTION' as EndingKind,
@@ -1172,9 +1177,15 @@ export default function App() {
         ctx.lineWidth = 4;
         ctx.strokeRect(24, 68, CW - 48, 456);
 
-        drawText('PACTO DEL DIABLO · 100 CASINOS', 36, 84, '#be123c', 10);
-        drawText('LAST SPIN:', 36, 102, '#0b090e', 22);
-        drawText('SURVIVE TO BET', 36, 126, '#0b090e', 16);
+        drawText('PACTO DEL DIABLO · 100 CASINOS', 36, 78, '#be123c', 10);
+        drawText('LAST SPIN:', 36, 98, '#0b090e', 22);
+        drawText('SURVIVE TO BET', 36, 124, '#0b090e', 16);
+        if (logoReady) {
+          ctx.drawImage(logoImg, 256, 78, 66, 66);
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(256, 78, 66, 66);
+        }
         drawText('O LEES EL JUEGO O EL JUEGO TE LEE A TI', 36, 152, '#be123c', 9);
 
         ctx.fillStyle = '#140e1a';
