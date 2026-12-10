@@ -1,0 +1,69 @@
+name: Last Spin - Build Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build web bundle into Android assets
+        run: |
+          npm install
+          npm run build -- --base=/assets/
+          rm -rf app/src/main/assets
+          mkdir -p app/src/main/assets
+          cp -r dist/* app/src/main/assets/
+
+      - name: Setup Java 17 with Gradle cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 34 platform and generate local.properties
+        run: |
+          SDK_DIR="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "Using Android SDK at: $SDK_DIR"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+          printf 'sdk.dir=%s\n' "$SDK_DIR" > local.properties
+
+      - name: Setup Gradle 8.7 (if gradle-wrapper.jar is absent)
+        if: hashFiles('gradle/wrapper/gradle-wrapper.jar') == ''
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate gradle-wrapper.jar if missing
+        if: hashFiles('gradle/wrapper/gradle-wrapper.jar') == ''
+        run: gradle wrapper --gradle-version 8.7
+
+      - name: Grant execute permission and build Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: last-spin-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
